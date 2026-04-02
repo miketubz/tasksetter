@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Task Setter" />
   <title>Task Setter</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -515,6 +521,31 @@
     gap: 12px;
     margin: 10px 0 6px;
   ">
+
+
+    <!-- INSTALL BUTTON -->
+    <button id="btn-install" title="Install App" style="
+      display: none;
+      background: #0ea5e9;
+      border: none;
+      color: #fff;
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      align-items: center;
+      gap: 6px;
+    ">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+        viewBox="0 0 24 24" fill="none" stroke="#fff"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Install App
+    </button>
 
     <!-- PDF BUTTON -->
     <button id="btn-export-pdf" title="Export to PDF" style="
@@ -1407,9 +1438,42 @@
     showToast('📊 Excel file downloaded!', '#86efac');
   });
 
-  // ── INIT ──
-  cleanOldTasks();
-  renderCalendar();
+  // ── PWA INSTALL BUTTON ──
+  let deferredPrompt = null;
+  const btnInstall = document.getElementById('btn-install');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show install button
+    btnInstall.style.display = 'flex';
+  });
+
+  btnInstall.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      showToast('🎉 App installed!', '#0ea5e9');
+      btnInstall.style.display = 'none';
+    }
+    deferredPrompt = null;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    btnInstall.style.display = 'none';
+    deferredPrompt = null;
+    showToast('✅ Task Setter installed!', '#22c55e');
+  });
+  // ── REGISTER SERVICE WORKER ──
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/tasksetter/service-worker.js')
+        .then(reg => console.log('SW registered:', reg.scope))
+        .catch(err => console.log('SW failed:', err));
+    });
+  }
+
   // ── INIT ──
   cleanOldTasks();
   renderCalendar();
