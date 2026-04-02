@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Task Setter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* ── HEADER ── */
+    .app-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .app-header h1 {
+      font-size: 1.4rem;
+      color: #7dd3fc;
+      letter-spacing: 1px;
+    }
+    .app-header p {
+      font-size: 0.72rem;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: flex;
+      justify-content: space-around;
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-item { text-align: center; }
+    .stat-item .stat-num {
+      display: block;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .stat-item .stat-label {
+      font-size: 0.65rem;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── CALENDAR NAV ── */
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .cal-nav button {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #7dd3fc;
+      border-radius: 8px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.2s;
+    }
+    .cal-nav button:hover { background: #334155; }
+    .cal-nav .month-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    /* ── CALENDAR GRID ── */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 20px;
+    }
+    .cal-day-header {
+      text-align: center;
+      font-size: 0.62rem;
+      color: #475569;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 0;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+      min-height: 42px;
+    }
+    .cal-day:hover { border-color: #7dd3fc; background: #1e3a5f; }
+    .cal-day.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+    .cal-day.today {
+      border-color: #0ea5e9;
+      background: #0c2a3e;
+    }
+    .cal-day.today .day-num {
+      color: #7dd3fc;
+      font-weight: 800;
+    }
+    .cal-day.selected {
+      background: #0ea5e9;
+      border-color: #0ea5e9;
+    }
+    .cal-day.selected .day-num { color: #fff; font-weight: 800; }
+    .cal-day.past { opacity: 0.45; }
+
+    .day-num {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #94a3b8;
+      line-height: 1;
+    }
+    .day-dots {
+      display: flex;
+      gap: 2px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 30px;
+    }
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+    .dot-pending    { background: #7dd3fc; }
+    .dot-inprogress { background: #22c55e; }
+    .dot-paused     { background: #f59e0b; }
+    .dot-completed  { background: #6366f1; }
+
+    /* ── TASK PANEL ── */
+    .task-panel {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .task-panel.visible { display: block; }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .panel-date {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      color: #475569;
+      font-size: 1.2rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .close-btn:hover { color: #ef4444; }
+
+    /* ── ADD TASK ROW ── */
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .add-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .add-row input:focus { border-color: #7dd3fc; }
+    .add-row button {
+      padding: 9px 14px;
+      background: #0ea5e9;
+      color: white;
+      border: none;
+      border-radius: 9px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .add-row button:hover { background: #0284c7; }
+
+    /* ── TASK ROWS ── */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border-left: 3px solid #334155;
+      transition: border-color 0.3s;
+    }
+    .task-row.status-inprogress { border-left-color: #22c55e; }
+    .task-row.status-paused     { border-left-color: #f59e0b; }
+    .task-row.status-completed  { border-left-color: #6366f1; opacity: 0.55; }
+
+    .task-name-text {
+      flex: 1;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .task-row.status-completed .task-name-text {
+      text-decoration: line-through;
+      color: #475569;
+    }
+
+    .task-badge {
+      font-size: 0.6rem;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-pending    { background: #1e3a5f; color: #7dd3fc; }
+    .badge-inprogress { background: #14532d; color: #86efac; }
+    .badge-paused     { background: #451a03; color: #fcd34d; }
+    .badge-completed  { background: #1e1b4b; color: #a5b4fc; }
+
+        .task-elapsed {
+      font-size: 0.65rem;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* ── CONTROL BUTTONS ── */
+    .task-controls { display: flex; gap: 5px; }
+
+    .ctrl-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, opacity 0.2s;
+      flex-shrink: 0;
+    }
+    .ctrl-btn:hover { transform: scale(1.12); }
+    .ctrl-btn:disabled { opacity: 0.2; cursor: default; transform: none; }
+
+    .btn-play   { background: #22c55e; color: #fff; }
+    .btn-pause  { background: #f59e0b; color: #fff; }
+    .btn-stop   { background: #6366f1; color: #fff; }
+    .btn-delete { background: #ef4444; color: #fff; font-size: 0.65rem; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 28px 10px;
+      color: #334155;
+      font-size: 0.8rem;
+    }
+    .empty-state .empty-icon { font-size: 2rem; margin-bottom: 6px; }
+
+    /* ── FOOTER NOTE ── */
+    .footer-note {
+      text-align: center;
+      font-size: 0.65rem;
+      color: #334155;
+      margin-top: 10px;
+      padding-bottom: 20px;
+    }
+
+    /* ── TOAST NOTIFICATION ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #0ea5e9;
+      color: white;
+      padding: 9px 20px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── MOBILE TWEAKS ── */
+    @media (max-width: 380px) {
+      .cal-day { min-height: 36px; }
+      .day-num { font-size: 0.72rem; }
+      .ctrl-btn { width: 26px; height: 26px; font-size: 0.7rem; }
+      .task-name-text { font-size: 0.78rem; }
+    }
+
+    /* ── PRINT / PDF STYLES ── */
+    @media print {
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        padding: 10px !important;
+      }
+      .cal-nav, .add-row, .task-controls,
+      .footer-note, .toast, #help-overlay,
+      .help-btn-wrap, .export-bar,
+      #task-input, #btn-add-task { display: none !important; }
+
+      .app-header h1 {
+        color: #000 !important;
+        font-size: 1.2rem !important;
+      }
+      .app-header p { color: #555 !important; }
+
+      .stats-bar {
+        background: #f1f5f9 !important;
+        border: 1px solid #ccc !important;
+        border-radius: 8px !important;
+      }
+      .stat-item .stat-num { color: #0ea5e9 !important; }
+      .stat-item .stat-label { color: #555 !important; }
+
+      .cal-grid {
+        margin-bottom: 10px !important;
+      }
+      .cal-day {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 6px !important;
+      }
+      .cal-day.today {
+        border-color: #0ea5e9 !important;
+        background: #e0f2fe !important;
+      }
+      .cal-day.past { opacity: 0.5 !important; }
+      .day-num { color: #334155 !important; }
+      .cal-day.today .day-num { color: #0ea5e9 !important; }
+
+      .task-panel {
+        display: block !important;
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 8px !important;
+        margin-top: 10px !important;
+      }
+      .panel-date { color: #0ea5e9 !important; }
+      .close-btn { display: none !important; }
+
+      .task-row {
+        background: #fff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-left: 3px solid #0ea5e9 !important;
+        margin-bottom: 4px !important;
+      }
+      .task-row.status-inprogress { border-left-color: #22c55e !important; }
+      .task-row.status-paused     { border-left-color: #f59e0b !important; }
+      .task-row.status-completed  { border-left-color: #6366f1 !important; }
+
+      .task-name-text { color: #1e293b !important; }
+      .task-row.status-completed .task-name-text {
+        color: #94a3b8 !important;
+        text-decoration: line-through !important;
+      }
+
+      .badge-pending    { background: #e0f2fe !important; color: #0ea5e9 !important; }
+      .badge-inprogress { background: #dcfce7 !important; color: #16a34a !important; }
+      .badge-paused     { background: #fef9c3 !important; color: #ca8a04 !important; }
+      .badge-completed  { background: #ede9fe !important; color: #7c3aed !important; }
+
+      .task-elapsed { color: #64748b !important; }
+
+      .print-header {
+        display: block !important;
+        text-align: center;
+        font-size: 0.7rem;
+        color: #94a3b8;
+        margin-bottom: 8px;
+      }
+    }
+
+    /* Hide print header on screen */
+    .print-header { display: none; }
+
+
+
+
+
+  </style>
+</head>
+<body>
+
+
+  <!-- PRINT HEADER (only shows in PDF) -->
+  <div class="print-header">
+    Task Setter — Exported on <span id="print-date"></span> · By Mike Tubel
+  </div>
+  <!-- HEADER -->
+  <div class="app-header">
+    <h1>📋 Task Setter</h1>
+    <p>Tap a day to manage tasks · Stores up to 1 year ahead</p>
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <span class="stat-num" id="stat-total">0</span>
+      <span class="stat-label">Total</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="stat-inprogress">0</span>
+      <span class="stat-label">In Progress</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="stat-paused">0</span>
+      <span class="stat-label">Paused</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="stat-completed">0</span>
+      <span class="stat-label">Done</span>
+    </div>
+  </div>
+
+  <!-- CALENDAR NAV -->
+  <div class="cal-nav">
+    <button id="btn-prev">&#8592;</button>
+    <span class="month-label" id="month-label"></span>
+    <button id="btn-next">&#8594;</button>
+  </div>
+
+  <!-- CALENDAR GRID -->
+  <div class="cal-grid" id="cal-grid">
+    <div class="cal-day-header">Sun</div>
+    <div class="cal-day-header">Mon</div>
+    <div class="cal-day-header">Tue</div>
+    <div class="cal-day-header">Wed</div>
+    <div class="cal-day-header">Thu</div>
+    <div class="cal-day-header">Fri</div>
+    <div class="cal-day-header">Sat</div>
+  </div>
+
+  <!-- TASK PANEL (shown when a day is selected) -->
+  <div class="task-panel" id="task-panel">
+    <div class="panel-header">
+      <span class="panel-date" id="panel-date"></span>
+      <button class="close-btn" id="close-panel">✕</button>
+    </div>
+    <div class="add-row">
+      <input
+        type="text"
+        id="task-input"
+        placeholder="Add a task for this day…"
+        maxlength="80"
+      />
+      <button id="btn-add-task">＋</button>
+    </div>
+    <div class="task-list" id="task-list">
+      <!-- tasks injected here -->
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer-note">
+    💾 Tasks auto-saved to your browser · Clears tasks older than 1 year.
+  </div>
+
+  <!-- HELP BUTTON -->
+  <!-- EXPORT + HELP BAR -->
+  <div class="export-bar" style="
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 6px;
+  ">
+
+    <!-- PDF BUTTON -->
+    <button id="btn-export-pdf" title="Export to PDF" style="
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f87171;
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    ">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+        viewBox="0 0 24 24" fill="none" stroke="#f87171"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      PDF
+    </button>
+
+    <!-- EXCEL BUTTON (placeholder for Part 2) -->
+    <button id="btn-export-excel" title="Export to Excel" style="
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #86efac;
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    ">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+        viewBox="0 0 24 24" fill="none" stroke="#86efac"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <path d="M3 9h18"/>
+        <path d="M3 15h18"/>
+        <path d="M9 3v18"/>
+        <path d="M15 3v18"/>
+      </svg>
+      Excel
+    </button>
+
+    <!-- HELP BUTTON -->
+    <button id="help-btn" title="Help" style="
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #7dd3fc;
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    ">❓ Help</button>
+
+  </div>
+
+
+
+<!-- HELP MODAL -->
+  <div id="help-overlay" style="
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    padding: 20px;
+    overflow-y: auto;
+  ">
+    <div style="
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 22px 18px;
+      max-width: 480px;
+      margin: 40px auto;
+      position: relative;
+      border: 1px solid #334155;
+    ">
+
+      <!-- CLOSE BUTTON -->
+      <button id="help-close" style="
+        position: absolute; top: 12px; right: 14px;
+        background: none; border: none;
+        color: #475569; font-size: 1.2rem;
+        cursor: pointer;
+      ">✕</button>
+
+      <!-- TITLE -->
+      <h2 style="color:#7dd3fc; font-size:1.1rem; margin-bottom:4px;">
+        📋 Task Setter — Help Guide
+      </h2>
+      <p style="font-size:0.7rem; color:#475569; margin-bottom:16px;">
+        Never miss a task again.
+      </p>
+
+      <!-- WHAT IS IT -->
+      <p style="
+        font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:1px;
+        color:#94a3b8; margin-bottom:6px;
+      ">📌 What is Task Setter?</p>
+      <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.6; margin-bottom:16px;">
+        A lightweight personal task manager saved as a single HTML file.
+        Assign tasks to specific calendar days, track their progress in real time,
+        and stay on top of everything — stored privately in your browser.
+        No internet, no account, no server needed.
+      </p>
+
+      <!-- HOW TO USE -->
+      <p style="
+        font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:1px;
+        color:#94a3b8; margin-bottom:8px;
+      ">🚀 How to Use</p>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="
+            background:#0ea5e9; color:#fff;
+            border-radius:50%; width:20px; height:20px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.65rem; font-weight:700; flex-shrink:0;
+          ">1</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#f1f5f9;">Tap any day</strong> on the calendar
+            to open that day's task panel.
+          </p>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="
+            background:#0ea5e9; color:#fff;
+            border-radius:50%; width:20px; height:20px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.65rem; font-weight:700; flex-shrink:0;
+          ">2</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#f1f5f9;">Type a task name</strong> and press
+            <strong style="color:#f1f5f9;">＋</strong> or hit
+            <strong style="color:#f1f5f9;">Enter</strong> to add it.
+          </p>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="
+            background:#0ea5e9; color:#fff;
+            border-radius:50%; width:20px; height:20px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.65rem; font-weight:700; flex-shrink:0;
+          ">3</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#f1f5f9;">Use the buttons</strong> on each
+            task row to manage its status.
+          </p>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="
+            background:#0ea5e9; color:#fff;
+            border-radius:50%; width:20px; height:20px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.65rem; font-weight:700; flex-shrink:0;
+          ">4</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#f1f5f9;">Navigate months</strong> using the
+            ← → arrows. Plan up to
+            <strong style="color:#f1f5f9;">12 months ahead</strong>.
+          </p>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="
+            background:#0ea5e9; color:#fff;
+            border-radius:50%; width:20px; height:20px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.65rem; font-weight:700; flex-shrink:0;
+          ">5</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#f1f5f9;">Close the panel</strong> by tapping
+            the <strong style="color:#f1f5f9;">✕</strong> on the task panel
+            when done.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- BUTTONS EXPLAINED -->
+      <p style="
+        font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:1px;
+        color:#94a3b8; margin-bottom:8px;
+      ">🎮 Task Buttons</p>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="
+            background:#22c55e; color:#fff;
+            border-radius:50%; width:26px; height:26px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.75rem; flex-shrink:0;
+          ">▶</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#86efac;">Play</strong> — Starts the task
+            and begins tracking time. Status becomes <em>In Progress</em>.
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="
+            background:#f59e0b; color:#fff;
+            border-radius:50%; width:26px; height:26px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.75rem; flex-shrink:0;
+          ">⏸</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#fcd34d;">Pause</strong> — Temporarily stops
+            the timer. Task stays visible as <em>Paused</em>.
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="
+            background:#6366f1; color:#fff;
+            border-radius:50%; width:26px; height:26px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.75rem; flex-shrink:0;
+          ">■</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#a5b4fc;">Stop</strong> — Marks the task as
+            <em>Completed</em>. Timer stops permanently.
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="
+            background:#ef4444; color:#fff;
+            border-radius:50%; width:26px; height:26px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.75rem; flex-shrink:0;
+          ">✕</span>
+          <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+            <strong style="color:#fca5a5;">Delete</strong> — Permanently
+            removes the task from that day.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- CALENDAR DOTS -->
+      <p style="
+        font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:1px;
+        color:#94a3b8; margin-bottom:8px;
+      ">🔵 Calendar Dots</p>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;">
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#7dd3fc; flex-shrink:0;"></span>
+          <p style="font-size:0.8rem; color:#cbd5e1;">
+            <strong style="color:#7dd3fc;">Blue dot</strong> — Pending task
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#22c55e; flex-shrink:0;"></span>
+          <p style="font-size:0.8rem; color:#cbd5e1;">
+            <strong style="color:#86efac;">Green dot</strong> — In Progress task
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#f59e0b; flex-shrink:0;"></span>
+          <p style="font-size:0.8rem; color:#cbd5e1;">
+            <strong style="color:#fcd34d;">Yellow dot</strong> — Paused task
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="width:10px; height:10px; border-radius:50%; background:#6366f1; flex-shrink:0;"></span>
+          <p style="font-size:0.8rem; color:#cbd5e1;">
+            <strong style="color:#a5b4fc;">Purple dot</strong> — Completed task
+          </p>
+        </div>
+
+      </div>
+
+      <!-- STORAGE INFO -->
+      <p style="
+        font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:1px;
+        color:#94a3b8; margin-bottom:8px;
+      ">💾 Storage & Privacy</p>
+      <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.6; margin-bottom:16px;">
+        All tasks are saved directly in your browser's
+        <strong style="color:#f1f5f9;">localStorage</strong> — nothing is sent
+        to any server. Tasks older than
+        <strong style="color:#f1f5f9;">4 weeks</strong> are automatically
+        removed to keep things clean. Clearing your browser data will also
+        clear your tasks, so keep the file safe!
+      </p>
+
+      <!-- TIPS -->
+      <p style="
+        font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:1px;
+        color:#94a3b8; margin-bottom:8px;
+      ">💡 Tips</p>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:20px;">
+        <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+          ✅ Days with tasks show <strong style="color:#f1f5f9;">colored dots</strong>
+          so you can spot busy days at a glance.
+        </p>
+        <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+          ✅ The <strong style="color:#f1f5f9;">Stats Bar</strong> at the top
+          always shows your total, in-progress, paused and completed tasks.
+        </p>
+        <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+          ✅ Works fully <strong style="color:#f1f5f9;">offline</strong> —
+          no internet connection required.
+        </p>
+        <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
+          ✅ Open on <strong style="color:#f1f5f9;">mobile</strong> by
+          transferring the file or hosting on Netlify Drop for free.
+        </p>
+      </div>
+
+      <!-- CREDITS -->
+      <div style="
+        border-top: 1px solid #334155;
+        padding-top: 14px;
+        text-align: center;
+      ">
+        <p style="font-size:0.75rem; color:#475569; line-height:1.8;">
+          Built with ❤️ by
+          <strong style="color:#7dd3fc;">Mike Tubel</strong>
+        </p>
+        <p style="font-size:0.65rem; color:#334155; margin-top:2px;">
+          Task Setter v1.0 · Single file · No dependencies
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+
+
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+
+<script>
+  // ── CONSTANTS & STATE ──
+  const STORAGE_KEY = 'tasktracker_v1';
+  const MONTHS = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  let currentYear  = today.getFullYear();
+  let currentMonth = today.getMonth();
+  let selectedDate = null;
+  let timerInterval = null;
+
+  // ── LOAD / SAVE ──
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  // ── CLEANUP: remove tasks older than 4 weeks ──
+  function cleanOldTasks() {
+    const data = loadData();
+    const cutoff = new Date(today);
+    cutoff.setDate(cutoff.getDate() - 365);
+    let changed = false;
+    for (const dateKey in data) {
+      const d = new Date(dateKey);
+      if (d < cutoff) { delete data[dateKey]; changed = true; }
+    }
+    if (changed) saveData(data);
+  }
+
+  // ── DATE KEY ──
+  function dateKey(y, m, d) {
+    return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+
+  // ── TOAST ──
+  function showToast(msg, color = '#0ea5e9') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = color;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ── FORMAT ELAPSED TIME ──
+  function formatElapsed(seconds) {
+    if (!seconds || seconds < 1) return '0s';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
+  // ── STATS ──
+  function updateStats() {
+    const data = loadData();
+    let total = 0, inprogress = 0, paused = 0, completed = 0;
+    for (const dateKey in data) {
+      for (const task of data[dateKey]) {
+        total++;
+        if (task.status === 'inprogress') inprogress++;
+        else if (task.status === 'paused')  paused++;
+        else if (task.status === 'completed') completed++;
+      }
+    }
+    document.getElementById('stat-total').textContent      = total;
+    document.getElementById('stat-inprogress').textContent = inprogress;
+    document.getElementById('stat-paused').textContent     = paused;
+    document.getElementById('stat-completed').textContent  = completed;
+  }
+
+  // ── RENDER CALENDAR ──
+  function renderCalendar() {
+    const grid = document.getElementById('cal-grid');
+    // Remove old day cells (keep 7 headers)
+    const headers = Array.from(grid.querySelectorAll('.cal-day-header'));
+    grid.innerHTML = '';
+    headers.forEach(h => grid.appendChild(h));
+
+    document.getElementById('month-label').textContent =
+      `${MONTHS[currentMonth]} ${currentYear}`;
+
+    const data     = loadData();
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    // Empty cells before first day
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'cal-day empty';
+      grid.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key  = dateKey(currentYear, currentMonth, d);
+      const cell = document.createElement('div');
+      const thisDate = new Date(currentYear, currentMonth, d);
+      thisDate.setHours(0,0,0,0);
+
+      cell.className = 'cal-day';
+      if (thisDate < today) cell.classList.add('past');
+      if (thisDate.getTime() === today.getTime()) cell.classList.add('today');
+      if (
+        selectedDate &&
+        selectedDate.y === currentYear &&
+        selectedDate.m === currentMonth &&
+        selectedDate.d === d
+      ) cell.classList.add('selected');
+
+      // Day number
+      const numEl = document.createElement('div');
+      numEl.className = 'day-num';
+      numEl.textContent = d;
+      cell.appendChild(numEl);
+
+      // Dots for tasks
+      const tasks = data[key] || [];
+      if (tasks.length > 0) {
+        cell.classList.add('has-tasks');
+        const dotsEl = document.createElement('div');
+        dotsEl.className = 'day-dots';
+        // Show max 4 dots
+        tasks.slice(0, 4).forEach(task => {
+          const dot = document.createElement('div');
+          dot.className = `dot dot-${task.status || 'pending'}`;
+          dotsEl.appendChild(dot);
+        });
+        cell.appendChild(dotsEl);
+      }
+
+      cell.addEventListener('click', () => selectDay(currentYear, currentMonth, d));
+      grid.appendChild(cell);
+    }
+
+    updateStats();
+  }
+
+  // ── SELECT A DAY ──
+  function selectDay(y, m, d) {
+    selectedDate = { y, m, d };
+    renderCalendar();
+
+    const dateObj = new Date(y, m, d);
+    const label = dateObj.toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+    document.getElementById('panel-date').textContent = label;
+
+    const panel = document.getElementById('task-panel');
+    panel.classList.add('visible');
+    renderTaskList();
+
+    // Scroll to panel smoothly
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── RENDER TASK LIST ──
+  function renderTaskList() {
+    if (!selectedDate) return;
+    const key  = dateKey(selectedDate.y, selectedDate.m, selectedDate.d);
+    const data = loadData();
+    const tasks = data[key] || [];
+    const list  = document.getElementById('task-list');
+    list.innerHTML = '';
+
+    if (tasks.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          No tasks yet. Add one above!
+        </div>`;
+      return;
+    }
+
+    tasks.forEach((task, idx) => {
+      const row = document.createElement('div');
+      row.className = `task-row status-${task.status || 'pending'}`;
+
+      const isPending    = task.status === 'pending'    || !task.status;
+      const isInProgress = task.status === 'inprogress';
+      const isPaused     = task.status === 'paused';
+      const isCompleted  = task.status === 'completed';
+
+      const badgeMap = {
+        pending: 'badge-pending',
+        inprogress: 'badge-inprogress',
+        paused: 'badge-paused',
+        completed: 'badge-completed'
+      };
+      const badgeLabel = {
+        pending: '● Pending',
+        inprogress: '▶ In Progress',
+        paused: '⏸ Paused',
+        completed: '✔ Completed'
+      };
+
+      const status = task.status || 'pending';
+
+      row.innerHTML = `
+        <span class="task-name-text" title="${task.name}">${task.name}</span>
+        <span class="task-badge ${badgeMap[status]}">${badgeLabel[status]}</span>
+        <span class="task-elapsed" id="elapsed-${idx}">
+          ${formatElapsed(task.elapsed || 0)}
+        </span>
+        <div class="task-controls">
+          <button class="ctrl-btn btn-play"
+            title="Start" ${isInProgress || isCompleted ? 'disabled' : ''}>▶</button>
+          <button class="ctrl-btn btn-pause"
+            title="Pause" ${!isInProgress ? 'disabled' : ''}>⏸</button>
+          <button class="ctrl-btn btn-stop"
+            title="Complete" ${isCompleted ? 'disabled' : ''}>■</button>
+          <button class="ctrl-btn btn-delete"
+            title="Delete">✕</button>
+        </div>`;
+      
+      // ── PLAY ──
+      row.querySelector('.btn-play').addEventListener('click', () => {
+        updateTaskStatus(key, idx, 'inprogress');
+      });
+
+      // ── PAUSE ──
+      row.querySelector('.btn-pause').addEventListener('click', () => {
+        updateTaskStatus(key, idx, 'paused');
+      });
+
+      // ── STOP (Complete) ──
+      row.querySelector('.btn-stop').addEventListener('click', () => {
+        updateTaskStatus(key, idx, 'completed');
+      });
+
+      // ── DELETE ──
+      row.querySelector('.btn-delete').addEventListener('click', () => {
+        deleteTask(key, idx);
+      });
+
+      list.appendChild(row);
+    });
+
+    // Start live timers for in-progress tasks
+    startTimers();
+  }
+
+  // ── UPDATE TASK STATUS ──
+  function updateTaskStatus(key, idx, newStatus) {
+    const data  = loadData();
+    const tasks = data[key] || [];
+    if (!tasks[idx]) return;
+
+    const task = tasks[idx];
+
+    // Save elapsed time snapshot before status change
+    if (task.status === 'inprogress' && task.startedAt) {
+      const now = Math.floor(Date.now() / 1000);
+      task.elapsed = (task.elapsed || 0) + (now - task.startedAt);
+      task.startedAt = null;
+    }
+
+    task.status = newStatus;
+
+    if (newStatus === 'inprogress') {
+      task.startedAt = Math.floor(Date.now() / 1000);
+    }
+
+    if (newStatus === 'completed') {
+      task.startedAt = null;
+    }
+
+    data[key] = tasks;
+    saveData(data);
+
+    const toastMap = {
+      inprogress: ['▶ Task started!',    '#22c55e'],
+      paused:     ['⏸ Task paused.',     '#f59e0b'],
+      completed:  ['✔ Task completed!',  '#6366f1']
+    };
+    const [msg, color] = toastMap[newStatus];
+    showToast(msg, color);
+
+    renderCalendar();
+    renderTaskList();
+  }
+
+  // ── DELETE TASK ──
+  function deleteTask(key, idx) {
+    const data  = loadData();
+    const tasks = data[key] || [];
+    tasks.splice(idx, 1);
+    if (tasks.length === 0) delete data[key];
+    else data[key] = tasks;
+    saveData(data);
+    showToast('🗑 Task deleted.', '#ef4444');
+    renderCalendar();
+    renderTaskList();
+  }
+
+  // ── ADD TASK ──
+  function addTask() {
+    if (!selectedDate) return;
+    const input = document.getElementById('task-input');
+    const name  = input.value.trim();
+    if (!name) { showToast('⚠ Please enter a task name.', '#f59e0b'); return; }
+
+    const key   = dateKey(selectedDate.y, selectedDate.m, selectedDate.d);
+    const data  = loadData();
+    if (!data[key]) data[key] = [];
+
+    data[key].push({
+      name,
+      status:    'pending',
+      elapsed:   0,
+      startedAt: null,
+      createdAt: Date.now()
+    });
+
+    saveData(data);
+    input.value = '';
+    showToast('✅ Task added!', '#0ea5e9');
+    renderCalendar();
+    renderTaskList();
+  }
+
+  // ── LIVE TIMERS ──
+  function startTimers() {
+    if (timerInterval) clearInterval(timerInterval);
+
+    timerInterval = setInterval(() => {
+      if (!selectedDate) return;
+      const key   = dateKey(selectedDate.y, selectedDate.m, selectedDate.d);
+      const data  = loadData();
+      const tasks = data[key] || [];
+      const now   = Math.floor(Date.now() / 1000);
+
+      tasks.forEach((task, idx) => {
+        if (task.status === 'inprogress' && task.startedAt) {
+          const live = (task.elapsed || 0) + (now - task.startedAt);
+          const el   = document.getElementById(`elapsed-${idx}`);
+          if (el) el.textContent = formatElapsed(live);
+        }
+      });
+    }, 1000);
+  }
+
+  // ── CALENDAR NAVIGATION ──
+  document.getElementById('btn-prev').addEventListener('click', () => {
+    // Don't go before current month
+    if (currentYear === today.getFullYear() &&
+        currentMonth === today.getMonth()) return;
+    currentMonth--;
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    selectedDate = null;
+    document.getElementById('task-panel').classList.remove('visible');
+    renderCalendar();
+  });
+
+  document.getElementById('btn-next').addEventListener('click', () => {
+    // Don't go beyond 12 months ahead
+    const maxDate = new Date(today.getFullYear(), today.getMonth() + 13, 1);
+    const nextMonth = new Date(currentYear, currentMonth + 1, 1);
+    if (nextMonth >= maxDate) return;
+    currentMonth++;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    selectedDate = null;
+    document.getElementById('task-panel').classList.remove('visible');
+    renderCalendar();
+  });
+
+  // ── CLOSE PANEL ──
+  document.getElementById('close-panel').addEventListener('click', () => {
+    selectedDate = null;
+    document.getElementById('task-panel').classList.remove('visible');
+    if (timerInterval) clearInterval(timerInterval);
+    renderCalendar();
+  });
+
+  // ── ADD TASK BUTTON & ENTER KEY ──
+  document.getElementById('btn-add-task').addEventListener('click', addTask);
+  document.getElementById('task-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+
+  // ── HELP MODAL ──
+  document.getElementById('help-btn').addEventListener('click', () => {
+    document.getElementById('help-overlay').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+  });
+
+  document.getElementById('help-close').addEventListener('click', () => {
+    document.getElementById('help-overlay').style.display = 'none';
+    document.body.style.overflow = '';
+  });
+
+    document.getElementById('help-overlay').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('help-overlay')) {
+      document.getElementById('help-overlay').style.display = 'none';
+      document.body.style.overflow = '';
+    }
+  });
+
+  // ── PDF EXPORT ──
+  document.getElementById('btn-export-pdf').addEventListener('click', () => {
+    // Set print date
+    document.getElementById('print-date').textContent =
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long', year: 'numeric',
+        month: 'long', day: 'numeric'
+      });
+    showToast('📄 Opening PDF export…', '#f87171');
+    setTimeout(() => window.print(), 400);
+  });
+
+
+  // ── EXCEL / CSV EXPORT ──
+  document.getElementById('btn-export-excel').addEventListener('click', () => {
+
+    const data = loadData();
+    const rows = [];
+
+    // ── HEADER ROW ──
+    rows.push([
+      'Date',
+      'Day',
+      'Task Name',
+      'Status',
+      'Time Spent',
+      'Created At'
+    ]);
+
+    // ── SORT DATES ──
+    const sortedKeys = Object.keys(data).sort();
+
+    if (sortedKeys.length === 0) {
+      showToast('⚠ No tasks to export!', '#f59e0b');
+      return;
+    }
+
+    // ── BUILD ROWS ──
+    sortedKeys.forEach(key => {
+      const tasks = data[key];
+      const dateObj = new Date(key);
+
+      const dateFormatted = dateObj.toLocaleDateString('en-US', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      });
+
+      const dayName = dateObj.toLocaleDateString('en-US', {
+        weekday: 'long'
+      });
+
+      tasks.forEach(task => {
+
+        // Format status nicely
+        const statusMap = {
+          pending:    'Pending',
+          inprogress: 'In Progress',
+          paused:     'Paused',
+          completed:  'Completed'
+        };
+        const statusLabel = statusMap[task.status] || 'Pending';
+
+        // Format elapsed time
+        const elapsed = task.elapsed || 0;
+        const h = Math.floor(elapsed / 3600);
+        const m = Math.floor((elapsed % 3600) / 60);
+        const s = elapsed % 60;
+        let timeSpent = '0s';
+        if (h > 0)      timeSpent = `${h}h ${m}m ${s}s`;
+        else if (m > 0) timeSpent = `${m}m ${s}s`;
+        else if (s > 0) timeSpent = `${s}s`;
+
+        // Format created date
+        const createdAt = task.createdAt
+          ? new Date(task.createdAt).toLocaleDateString('en-US', {
+              year: 'numeric', month: 'short',
+              day: 'numeric', hour: '2-digit', minute: '2-digit'
+            })
+          : 'N/A';
+
+        rows.push([
+          dateFormatted,
+          dayName,
+          task.name,
+          statusLabel,
+          timeSpent,
+          createdAt
+        ]);
+      });
+    });
+
+    // ── CONVERT TO CSV ──
+    const csvContent = rows.map(row =>
+      row.map(cell => {
+        // Wrap in quotes and escape any existing quotes
+        const str = String(cell).replace(/"/g, '""');
+        return `"${str}"`;
+      }).join(',')
+    ).join('\r\n');
+
+    // ── ADD BOM FOR EXCEL UTF-8 ──
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + csvContent], {
+      type: 'text/csv;charset=utf-8;'
+    });
+
+    // ── TRIGGER DOWNLOAD ──
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const fileName = `TaskTracker_${new Date().toISOString().slice(0,10)}.csv`;
+    link.setAttribute('href', url);
+    link.setAttribute('download', fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast('📊 Excel file downloaded!', '#86efac');
+  });
+
+  // ── INIT ──
+  cleanOldTasks();
+  renderCalendar();
+  // ── INIT ──
+  cleanOldTasks();
+  renderCalendar();
+</script>
+
+</body>
+</html>
